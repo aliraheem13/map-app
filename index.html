@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="طريقي">
 <title>طريقي</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 :root{--main:#0f766e;--ink:#14201f;--soft:#667573;--card:#fff}
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
@@ -37,7 +38,7 @@ button:disabled{opacity:.5}
 #chips button,#menu button{background:#eef3f2;color:var(--ink);white-space:nowrap;font-size:14px;padding:9px 12px}
 #menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #menu button[aria-pressed=true]{background:var(--main);color:#fff}
-body.light .leaflet-tile-pane{filter:none!important}
+body.light .raster-fallback{filter:none!important}
 .me{width:20px;height:20px;border-radius:50%;background:#2563eb;border:3px solid #fff;animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #2563eb99}100%{box-shadow:0 0 0 18px #2563eb00}}
 #locate{position:absolute;left:12px;bottom:280px;z-index:900;background:#fff;color:var(--main);box-shadow:0 2px 10px #0003}
@@ -46,7 +47,7 @@ body.light .leaflet-tile-pane{filter:none!important}
 :root{--main:#38bdf8;--ink:#e8eef5;--soft:#9fb0c3}
 body{background:#283040}
 #map{background:#283040}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) sepia(.45) hue-rotate(175deg) saturate(1.3) brightness(.9) contrast(.9)}
+.leaflet-tile-pane .raster-fallback{filter:invert(1) hue-rotate(180deg)}
 #panel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;z-index:1000;background:#202228;border-radius:24px 24px 0 0;padding:8px 14px calc(26px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #0006}
 #handle{width:56px;height:5px;border-radius:3px;background:#6b6f78;margin:0 auto 10px}
 input{background:#3b3e45;border-radius:26px;padding:14px 18px}
@@ -66,11 +67,21 @@ button{color:#06202e}
 .leaflet-tooltip{direction:rtl}
 .leaflet-bottom{display:none}
 #credit{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:900;font-size:10px;color:#cbd5e1;background:#0006;padding:2px 6px;border-radius:6px}
+#banner{position:absolute;top:calc(30px + env(safe-area-inset-top));left:10px;right:10px;max-width:500px;margin:auto;z-index:1100;background:#0f172a;border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px #0007}
+#arrow{font-size:46px;line-height:1;color:#38bdf8}
+#dist{font-size:24px;font-weight:700}
+#instr{font-size:17px}
+#start{width:100%;margin-bottom:10px;font-size:19px;font-weight:700}
+#external{display:flex;gap:8px;margin-top:8px}
+#external a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid #50545d;border-radius:22px;padding:10px;font-size:14px}
+#traffic{font-weight:700;margin-bottom:8px}
+body.driving #handle,body.driving #form,body.driving #chips,body.driving #menu,body.driving #routes,body.driving #external,body.driving #refresh,body.driving #credit{display:none}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="credit" dir="ltr">© OpenStreetMap</div>
+<div id="banner" hidden><div id="arrow">⬆</div><div><div id="dist"></div><div id="instr"></div></div></div>
+<div id="credit" dir="ltr">OpenFreeMap © OpenMapTiles © OpenStreetMap</div>
 <div id="panel">
   <button id="locate" type="button" aria-label="موقعي">⌖</button>
   <div id="handle"></div>
@@ -88,16 +99,22 @@ button{color:#06202e}
     <button id="follow" type="button" aria-pressed="false">🧭 تتبع مكاني</button>
     <button id="saveHome" type="button">💾 احفظ الوجهة كبيت</button>
     <button id="goHome" type="button">🏠 روح للبيت</button>
+    <button id="voice" type="button" aria-pressed="true">🔊 الصوت</button>
   </div>
   <ul id="results"></ul>
   <p id="status" role="status">دا أحدد مكانك...</p>
   <div id="trip" hidden>
     <div id="time"></div><div id="detail"></div>
+    <div id="traffic"></div>
+    <button id="start" type="button">▶ ابدأ الملاحة</button>
     <div id="routes"></div>
     <div id="actions"><button id="refresh" type="button">تحديث من مكاني</button><button id="clear" type="button">إلغاء</button></div>
+    <div id="external"><a id="gmaps" target="_blank" rel="noopener">الزحام بخرائط كوكل ↗</a><a id="waze" target="_blank" rel="noopener">افتح بويز ↗</a></div>
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const say = t => { $('status').textContent = t; $('status').hidden = !t; };
@@ -106,7 +123,35 @@ else start();
 
 function start() {
   const map = L.map('map', {zoomControl: false}).setView([33.3152, 44.3661], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+  map.setMaxZoom(19);
+  let base, gl;
+  const styleURL = light => `https://tiles.openfreemap.org/styles/${light ? 'liberty' : 'dark'}`;
+  function rasterMap() {
+    if (base) base.remove(); gl = null;
+    base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, detectRetina: true, className: 'raster-fallback'}).addTo(map);
+  }
+  // أسماء المناطق والأماكن بالعربي أولاً
+  function arabicNames(m) {
+    for (const layer of m.getStyle().layers) {
+      const field = layer.type === 'symbol' && layer.layout?.['text-field'];
+      if (field && JSON.stringify(field).includes('name'))
+        m.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ar'], ['get', 'name']]);
+    }
+  }
+  function vectorMap(light) {
+    try {
+      if (gl) { gl.setStyle(styleURL(light)); return; }
+      const layer = L.maplibreGL({style: styleURL(light)}).addTo(map);
+      base = layer; gl = layer.getMaplibreMap();
+      let loaded = false;
+      gl.on('styledata', () => { if (!loaded && gl) loaded = true; });
+      gl.on('style.load', () => arabicNames(gl));
+      setTimeout(() => { if (!loaded) rasterMap(); }, 12000);
+    } catch { rasterMap(); }
+  }
+  if (window.maplibregl && L.maplibreGL) {
+    try { maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', false)?.catch?.(() => {}); } catch {}
+  }
   let me, meMark, dest, destMark, routes = [], lines = [], routeId = 0, searchId = 0, following = false, pins = [];
   const clearPins = () => { pins.forEach(m => m.remove()); pins = []; };
 
@@ -116,7 +161,8 @@ function start() {
     if (!meMark) meMark = L.marker(me, {icon: L.divIcon({className: '', html: '<div class="me"><i></i></div>', iconSize: [44, 44]}), zIndexOffset: 1000}).addTo(map);
     meMark.setLatLng(me);
     if (Number.isFinite(p.coords.heading)) document.querySelector('.me')?.style.setProperty('--h', p.coords.heading + 'deg');
-    if (following && !first) map.setView(me, map.getZoom());
+    if (following && !first && !nav) map.setView(me, map.getZoom());
+    if (nav) guide(p.coords.accuracy);
     if (first) {
       if (dest) route(); else { map.setView(me, 15); say('اكتب وجهتك أو اضغط عالخريطة'); }
     }
@@ -149,6 +195,7 @@ function start() {
   }
 
   function setDest(point) {
+    if (nav) return;
     searchId++; clearPins();
     dest = point; $('results').replaceChildren();
     if (destMark) destMark.remove();
@@ -162,7 +209,7 @@ function start() {
     if (!me) return say('انتظر لحد ما يتحدد مكانك');
     say('دا أحسب الطريق...');
     try {
-      const data = await getJSON(`https://router.project-osrm.org/route/v1/driving/${me[1]},${me[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson&alternatives=true`);
+      const data = await getJSON(`https://router.project-osrm.org/route/v1/driving/${me[1]},${me[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson&alternatives=true&steps=true`);
       if (id !== routeId) return;
       if (data.code !== 'Ok' || !data.routes.length) throw new Error('no route');
       routes = data.routes;
@@ -186,16 +233,130 @@ function start() {
     const r = routes[n];
     lines.forEach((l, i) => l.setStyle({color: i === n ? '#38bdf8' : '#94a3b8', weight: i === n ? 7 : 5, opacity: .9}));
     lines[n].bringToFront();
-    $('time').textContent = duration(r.duration);
-    const arrive = new Date(Date.now() + r.duration * 1000).toLocaleTimeString('ar-IQ', {hour: 'numeric', minute: '2-digit'});
-    $('detail').textContent = `${(r.distance / 1000).toFixed(1)} كم • توصل تقريباً ${arrive} • بدون حساب الزحام`;
+    const t = traffic(), real = r.duration * t.factor;
+    $('time').textContent = duration(real);
+    $('detail').textContent = `${(r.distance / 1000).toFixed(1)} كم • توصل تقريباً ${clock(real)}`;
+    $('traffic').textContent = `${t.label} (تقدير حسب الوقت، مو زحام حي) • بطريق فارغ: ${duration(r.duration)}`;
+    $('traffic').style.color = t.color;
+    $('gmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${dest[0]},${dest[1]}&travelmode=driving`;
+    $('waze').href = `https://waze.com/ul?ll=${dest[0]},${dest[1]}&navigate=yes`;
+    selected = n;
     $('routes').replaceChildren(...(routes.length > 1 ? routes : []).map((x, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.textContent = `طريق ${i + 1}: ${duration(x.duration)}`;
+      b.type = 'button'; b.textContent = `طريق ${i + 1}: ${duration(x.duration * traffic().factor)}`;
       b.setAttribute('aria-pressed', i === n); b.onclick = () => select(i);
       return b;
     }));
   }
+
+  // ===== تقدير الزحام حسب ساعة اليوم (تقريبي) =====
+  function traffic(now = new Date()) {
+    const h = now.getHours(), friday = now.getDay() === 5;
+    if (h >= 23 || h < 6) return {factor: 1.15, label: '🟢 زحام خفيف', color: '#4ade80'};
+    if (!friday && ((h >= 7 && h < 10) || (h >= 13 && h < 16))) return {factor: 1.9, label: '🔴 وقت ذروة', color: '#f87171'};
+    if (h >= 17 && h < 21) return {factor: 1.7, label: '🔴 زحام المسا', color: '#f87171'};
+    return {factor: 1.4, label: '🟠 زحام متوسط', color: '#fbbf24'};
+  }
+  const clock = s => new Date(Date.now() + s * 1000).toLocaleTimeString('ar-IQ', {hour: 'numeric', minute: '2-digit'});
+
+  // ===== الملاحة الصوتية =====
+  let selected = 0, nav = null, voiceOn = true, wake;
+  function speak(text) {
+    if (!voiceOn || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA';
+    const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('ar')); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  function describe(step) {
+    const {type, modifier = '', exit} = step.maneuver, onto = step.name ? ` على ${step.name}` : '';
+    const side = modifier.includes('left') ? 'يسار' : 'يمين';
+    const arrow = modifier === 'uturn' ? '↩' : modifier.includes('left') ? (modifier.includes('slight') ? '↖' : '⬅') : modifier.includes('right') ? (modifier.includes('slight') ? '↗' : '➡') : '⬆';
+    if (type === 'arrive') return {arrow: '🏁', text: 'توصل لوجهتك'};
+    if (type === 'roundabout' || type === 'rotary') return {arrow: '🔄', text: `ادخل الفلكة${exit ? ` واطلع من المخرج رقم ${exit}` : ''}${onto}`};
+    if (type.startsWith('exit')) return {arrow: '⬆', text: `اطلع من الفلكة${onto}`};
+    if (modifier === 'uturn') return {arrow, text: 'سوي استدارة للخلف'};
+    if (type === 'off ramp') return {arrow, text: `اطلع بالمخرج على ال${side}${onto}`};
+    if (type === 'fork' || modifier.includes('slight')) return modifier === 'straight' || !modifier ? {arrow: '⬆', text: `استمر عدل${onto}`} : {arrow, text: `خليك على ال${side}${onto}`};
+    if (!modifier || modifier === 'straight') return {arrow: '⬆', text: `استمر عدل${onto}`};
+    return {arrow, text: `انعطف ${side === 'يسار' ? 'يساراً' : 'يميناً'}${onto}`};
+  }
+  const meters = (a, b) => map.distance(a, b);
+  function buildNav(r) {
+    const pts = r.geometry.coordinates.map(c => [c[1], c[0]]), cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + meters(pts[i - 1], pts[i]));
+    const total = cum[cum.length - 1], steps = []; let from = 0;
+    for (const step of r.legs[0].steps.slice(1)) {
+      const at = [step.maneuver.location[1], step.maneuver.location[0]];
+      let best = from, d = Infinity;
+      for (let i = from; i < pts.length; i++) { const x = meters(at, pts[i]); if (x < d - .5) { d = x; best = i; } }
+      if (step.maneuver.type === 'arrive') best = pts.length - 1;
+      from = best;
+      steps.push({along: cum[best], ...describe(step), far: false, near: false});
+    }
+    return {pts, cum, total, steps, along: 0, off: 0, duration: r.duration};
+  }
+  // أقرب نقطة على الطريق: المسافة عنه ومقدار التقدم
+  function match(n, p) {
+    const k = Math.cos(p[0] * Math.PI / 180);
+    let best = {d: Infinity, along: n.along};
+    for (let i = 1; i < n.pts.length; i++) {
+      const a = n.pts[i - 1], b = n.pts[i];
+      const dx = (b[1] - a[1]) * k, dy = b[0] - a[0];
+      const t = Math.max(0, Math.min(1, ((p[1] - a[1]) * k * dx + (p[0] - a[0]) * dy) / (dx * dx + dy * dy || 1)));
+      const d = meters(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+      const along = n.cum[i - 1] + t * (n.cum[i] - n.cum[i - 1]);
+      const score = d + (along < n.along - 50 || along > n.along + 600 ? 25 : 0);
+      if (score < (best.score ?? Infinity)) best = {d, along, score};
+    }
+    return best;
+  }
+  const near = m => m >= 1000 ? `${(m / 1000).toFixed(1)} كم` : `${Math.max(10, Math.round(m / 10) * 10)} متر`;
+  function guide(accuracy = 0) {
+    if (!nav || nav.busy) return;
+    if (accuracy > 80) { $('instr').textContent = 'إشارة GPS ضعيفة...'; return; }
+    const m = match(nav, me);
+    if (m.d > 60) {
+      if (++nav.off >= 3 && Date.now() - (nav.rerouted || 0) > 15000) reroute();
+      return;
+    }
+    nav.off = 0; nav.along = m.along;
+    if (nav.total - m.along < 35) { speak('وصلت لوجهتك'); stopNav(); say('وصلت لوجهتك 🏁'); $('trip').hidden = true; return; }
+    const step = nav.steps.find(x => x.along > m.along + 8) || nav.steps[nav.steps.length - 1];
+    const d = Math.max(0, step.along - m.along);
+    $('arrow').textContent = step.arrow; $('dist').textContent = near(d); $('instr').textContent = step.text;
+    if (d <= 60 && !step.near) { step.near = step.far = true; speak(step.text); }
+    else if (d <= 350 && d > 90 && !step.far) { step.far = true; speak(`بعد ${near(d)}، ${step.text}`); }
+    const left = nav.duration * (1 - m.along / nav.total) * traffic().factor;
+    $('time').textContent = duration(left);
+    $('detail').textContent = `باقي ${near(nav.total - m.along)} • توصل تقريباً ${clock(left)}`;
+    map.setView(me, 17);
+  }
+  async function reroute() {
+    const current = nav; current.busy = true; current.rerouted = Date.now();
+    $('instr').textContent = 'دا أحسب طريق جديد...'; speak('دا أحسب طريق جديد');
+    await route();
+    if (nav !== current) return;
+    if (routes.length) { nav = buildNav(routes[0]); nav.rerouted = current.rerouted; $('trip').hidden = false; guide(); }
+    else { current.busy = false; current.off = 0; say(''); $('trip').hidden = false; $('instr').textContent = 'ارجع للطريق، ما گدرت أحسب غيره'; }
+  }
+  async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+  document.addEventListener('visibilitychange', () => { if (nav && document.visibilityState === 'visible') keepAwake(); });
+  function startNav() {
+    if (!routes[selected] || !me) return;
+    nav = buildNav(routes[selected]);
+    lines.forEach((l, i) => { if (i !== selected) l.remove(); });
+    document.body.classList.add('driving'); $('banner').hidden = false; $('menu').hidden = true; $('results').replaceChildren();
+    $('start').hidden = true; $('clear').textContent = 'إنهاء الملاحة';
+    speak('بدأت الملاحة'); keepAwake(); guide();
+  }
+  function stopNav() {
+    nav = null; document.body.classList.remove('driving'); $('banner').hidden = true;
+    $('start').hidden = false; $('clear').textContent = 'إلغاء';
+    wake?.release().catch(() => {}); wake = null;
+  }
+  $('start').onclick = startNav;
+  $('voice').onclick = () => { voiceOn = !voiceOn; $('voice').setAttribute('aria-pressed', voiceOn); if (!voiceOn) window.speechSynthesis?.cancel(); };
 
   const km = p => map.distance(me, p) / 1000;
   function showPlaces(places) {
@@ -258,7 +419,10 @@ function start() {
     if (homeMark) homeMark.remove();
     homeMark = L.marker(at, {icon: L.divIcon({className: '', html: '<div class="home">🏠</div>', iconSize: [40, 40]})}).on('click', () => setDest(at)).addTo(map);
   };
-  const setNight = on => { document.body.classList.toggle('light', on); $('night').setAttribute('aria-pressed', on); };
+  const setNight = on => {
+    document.body.classList.toggle('light', on); $('night').setAttribute('aria-pressed', on);
+    if (window.maplibregl && L.maplibreGL) vectorMap(on); else if (!base) rasterMap();
+  };
   setNight(!!store.get('light'));
   $('more').onclick = () => $('menu').hidden = !$('menu').hidden;
   $('night').onclick = () => { const on = !document.body.classList.contains('light'); setNight(on); store.set('light', on); };
@@ -287,9 +451,10 @@ function start() {
     if (h) setDest(h); else say('بعدك ما حافظ مكان البيت');
   };
 
-  map.on('click', e => setDest([e.latlng.lat, e.latlng.lng]));
+  map.on('click', e => { if (!nav) setDest([e.latlng.lat, e.latlng.lng]); });
   $('refresh').onclick = () => route();
   $('clear').onclick = () => {
+    if (nav) { stopNav(); window.speechSynthesis?.cancel(); route(); return; }
     routeId++; searchId++; clearRoute(); clearPins();
     if (destMark) destMark.remove();
     dest = destMark = null; $('q').value = ''; $('results').replaceChildren();
