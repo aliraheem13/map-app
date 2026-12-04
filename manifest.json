@@ -1,0 +1,17 @@
+{
+  "name": "طريقي",
+  "short_name": "طريقي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#202228",
+  "theme_color": "#202228",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
