@@ -12,80 +12,124 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{--main:#0f766e;--ink:#14201f;--soft:#667573;--card:#fff}
+:root{--bg:#202228;--card:#2c2f36;--field:#3b3e45;--line:#565a63;--ink:#eef2f7;--soft:#a9b4c2;--main:#4cc3e0}
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;color:var(--ink)}
-#map{position:absolute;inset:0;z-index:0}
-.card{position:absolute;left:12px;right:12px;max-width:480px;margin:auto;background:var(--card);border-radius:18px;box-shadow:0 6px 24px #0003;z-index:1000}
-#search{top:12px;padding:8px}
-form{display:flex;gap:8px}
-input{flex:1;min-width:0;border:0;background:#eef3f2;border-radius:12px;padding:13px;font-size:16px;color:var(--ink)}
-button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;cursor:pointer;background:var(--main);color:#fff}
-button:disabled{opacity:.5}
-#results{list-style:none;margin:0;padding:0;max-height:28vh;overflow:auto}
-#results button{width:100%;text-align:right;background:none;color:var(--ink);border-radius:0;border-top:1px solid #e3eae9;font-size:14px;margin-top:4px}
-#sheet{bottom:calc(24px + env(safe-area-inset-bottom));padding:14px}
-#status{margin:0;color:var(--soft);text-align:center}
-#time{font-size:30px;font-weight:700;color:var(--main)}
-#detail{color:var(--soft);margin:2px 0 10px}
-#routes{display:flex;gap:8px;overflow:auto}
-#routes button{background:#eef3f2;color:var(--ink);white-space:nowrap;font-size:14px}
-#routes button[aria-pressed=true]{background:var(--main);color:#fff}
-#actions{display:flex;gap:8px;margin-top:10px}
-#actions button{flex:1}
-#clear{background:#eef3f2;color:var(--ink)}
-#chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
-#chips button,#menu button{background:#eef3f2;color:var(--ink);white-space:nowrap;font-size:14px;padding:9px 12px}
-#menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-#menu button[aria-pressed=true]{background:var(--main);color:#fff}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#283040;color:var(--ink)}
+#map{position:absolute;inset:0;z-index:0;background:#283040}
 body.light .raster-fallback{filter:none!important}
-.me{width:20px;height:20px;border-radius:50%;background:#2563eb;border:3px solid #fff;animation:pulse 2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 #2563eb99}100%{box-shadow:0 0 0 18px #2563eb00}}
-#locate{position:absolute;left:12px;bottom:280px;z-index:900;background:#fff;color:var(--main);box-shadow:0 2px 10px #0003}
+.raster-fallback{filter:invert(1) hue-rotate(180deg)}
+button{border:0;border-radius:22px;padding:11px 16px;font-size:15px;cursor:pointer;background:var(--card);color:var(--ink)}
 [hidden]{display:none!important}
-/* dark navigation look */
-:root{--main:#38bdf8;--ink:#e8eef5;--soft:#9fb0c3}
-body{background:#283040}
-#map{background:#283040}
-.leaflet-tile-pane .raster-fallback{filter:invert(1) hue-rotate(180deg)}
-#panel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;z-index:1000;background:#202228;border-radius:24px 24px 0 0;padding:8px 14px calc(26px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #0006}
-#handle{width:56px;height:5px;border-radius:3px;background:#6b6f78;margin:0 auto 10px}
-input{background:#3b3e45;border-radius:26px;padding:14px 18px}
-input::placeholder{color:#b4b8c0}
-button{color:#06202e}
-#mic,#more{background:#3b3e45;color:#fff;border-radius:50%;padding:0;width:50px;flex:none}
-#go{border-radius:26px;padding:12px 14px}
-#chips button,#menu button,#routes button,#clear{background:#2c2f36;color:var(--ink);border:1px solid #50545d;border-radius:22px}
-#menu button[aria-pressed=true],#routes button[aria-pressed=true]{background:var(--main);color:#06202e}
-#results button{border-top-color:#3b3e45}
-#status{margin-top:10px}
-#trip{margin-top:10px}
-#locate{position:absolute;left:14px;top:-72px;bottom:auto;width:58px;height:58px;border-radius:50%;padding:0;font-size:34px;background:#202228e6;color:#fff}
-.me{width:44px;height:44px;border:0;border-radius:50%;background:#38bdf833;animation:none;display:grid;place-items:center}
-.me i{width:24px;height:28px;background:#38bdf8;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:rotate(var(--h,0deg))}
-.home{font-size:24px;width:40px;height:40px;border-radius:50%;background:#bae6fd;border:3px solid #fff;display:grid;place-items:center}
+.round{width:62px;height:62px;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:0 4px 14px #0007}
+svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#open{position:absolute;z-index:900;left:16px;top:calc(28px + env(safe-area-inset-top));background:#000;color:#fff}
+#panel{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;z-index:1000;background:var(--bg);border-radius:26px 26px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #0006}
+#locate{position:absolute;left:14px;top:-78px;background:#202228e6;color:#d5d9e0}
+#locate svg{width:42px;height:42px}
+#handle{display:block;width:100%;height:30px;padding:0;background:none}
+#handle::after{content:"";display:block;width:56px;height:5px;border-radius:3px;background:#777b84;margin:auto}
+#form{display:flex;direction:ltr;align-items:center;background:var(--field);border-radius:32px;padding:4px 8px}
+#form button{background:none;padding:10px;display:grid;color:#c9ced6}
+#q{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font-size:19px;padding:13px 6px;direction:rtl;text-align:left}
+#q::placeholder{color:#b9bec7}
+#quick,#chips{display:flex;gap:10px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+#quick button{flex:none;min-width:112px;max-width:190px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:none;border:1.5px solid var(--line);border-radius:18px;padding:14px}
+#chips button{flex:none;font-size:14px}
+#panel:not(.open) #chips{display:none}
+#results{list-style:none;margin:6px 0 0;padding:0;max-height:30vh;overflow:auto}
+#results button{width:100%;text-align:right;background:none;border-radius:0;border-bottom:1px solid var(--field);font-size:14px;padding:13px 4px}
+#status{margin:12px 0 0;color:var(--soft);text-align:center;font-size:14px}
+#trip{margin-top:12px}
+#time{font-size:32px;font-weight:800;color:var(--main)}
+#detail{color:var(--soft);margin:2px 0 6px}
+#traffic{font-weight:700;font-size:13px;margin-bottom:10px}
+#start{width:100%;margin-bottom:10px;font-size:19px;font-weight:700;background:var(--main);color:#06202e;padding:15px}
+#routes,#actions,#save,#external{display:flex;gap:8px;overflow:auto;margin-top:8px}
+#actions button,#save button{flex:1}
+#routes button{flex:none;border:1px solid var(--line);font-size:14px}
+button[aria-pressed=true]{background:var(--main);color:#06202e}
+#external a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:10px;font-size:13px}
+#settings{position:absolute;inset:0;z-index:2000;background:var(--bg);overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
+#settings>div{max-width:480px;margin:auto}
+#settings header{display:flex;justify-content:space-between;align-items:center}
+h3{color:var(--soft);font-size:14px;margin:22px 6px 8px}
+.group{background:var(--card);border-radius:18px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--field)}
+.row:last-child{border:0}
+.row button{background:var(--field)}
+.row button[aria-pressed=true]{background:var(--main)}
+select,input[type=range]{max-width:60%;font-size:15px;background:var(--field);color:var(--ink);border:0;border-radius:12px;padding:8px}
+#voiceNote{color:#fbbf24;font-size:13px;margin:8px 6px}
+.me{width:52px;height:52px;border-radius:50%;background:#8fb8d033;display:grid;place-items:center}
+.me i{width:32px;height:36px;background:#4cb3cc;filter:drop-shadow(0 0 2px #fff);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:rotate(var(--h,0deg))}
+.home{width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#9bdcff;border:4px solid #fff;display:grid;place-items:center}
+.home b{transform:rotate(45deg);font-size:22px}
 .leaflet-tooltip{direction:rtl}
 .leaflet-bottom{display:none}
-#credit{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:900;font-size:10px;color:#cbd5e1;background:#0006;padding:2px 6px;border-radius:6px}
-#banner{position:absolute;top:calc(30px + env(safe-area-inset-top));left:10px;right:10px;max-width:500px;margin:auto;z-index:1100;background:#0f172a;border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px #0007}
-#arrow{font-size:46px;line-height:1;color:#38bdf8}
-#dist{font-size:24px;font-weight:700}
+#credit{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:900;font-size:9px;color:#cbd5e1;background:#0006;padding:2px 6px;border-radius:6px}
+#banner{position:absolute;top:calc(30px + env(safe-area-inset-top));left:10px;right:10px;max-width:500px;margin:auto;z-index:1100;background:#111318;border-radius:22px;padding:16px;display:flex;gap:16px;align-items:center;box-shadow:0 6px 20px #0008}
+#arrow{font-size:52px;line-height:1;color:var(--main)}
+#dist{font-size:28px;font-weight:800}
 #instr{font-size:17px}
-#start{width:100%;margin-bottom:10px;font-size:19px;font-weight:700}
-#external{display:flex;gap:8px;margin-top:8px}
-#external a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid #50545d;border-radius:22px;padding:10px;font-size:14px}
-#traffic{font-weight:700;margin-bottom:8px}
-body.driving #handle,body.driving #form,body.driving #chips,body.driving #menu,body.driving #routes,body.driving #external,body.driving #refresh,body.driving #credit{display:none}
+body.driving #open,body.driving #handle,body.driving #form,body.driving #quick,body.driving #chips,body.driving #routes,body.driving #external,body.driving #save,body.driving #refresh,body.driving #credit{display:none}
+body.driving #panel{padding-top:6px}
+#welcome{position:absolute;inset:0;z-index:3000;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+#welcome>div{width:100%;max-width:520px;background:var(--bg);border-radius:26px 26px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+#welcome .pin{font-size:52px}
+#welcome ul{list-style:none;padding:0;margin:16px 0;text-align:right}
+#welcome li{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:8px;font-size:14px;line-height:1.7}
+#welcome button{width:100%;margin-top:8px;padding:15px}
+#allow{background:var(--main);color:#06202e;font-weight:700;font-size:18px}
+#speed{position:absolute;right:14px;top:-86px;width:70px;height:70px;border-radius:50%;background:#111318;border:3px solid var(--main);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 14px #0007}
+#speed b{font-size:25px;line-height:1}
+#speed span{font-size:11px;color:var(--soft)}
+#save2{display:flex;margin-top:8px}
+#share{flex:1;border:1px solid var(--line)}
+body{--turn:0deg}
+body.rotate #map{inset:auto;left:50%;top:50%;width:150vmax;height:150vmax;transform:translate(-50%,-50%) rotate(calc(-1 * var(--turn)));transition:transform .5s linear}
+#compass{position:absolute;z-index:900;left:16px;top:calc(150px + env(safe-area-inset-top));background:#000}
+#compass i{width:14px;height:36px;background:linear-gradient(#ef4444 50%,#e5e7eb 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:rotate(calc(-1 * var(--turn)))}
+body:not(.rotate) #compass i{transform:none}
+.place{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #ef4444;display:grid;place-items:center;font-size:19px;box-shadow:0 2px 8px #0008}
+#report{position:absolute;right:14px;top:calc(150px + env(safe-area-inset-top));z-index:900;background:#f59e0b;font-size:28px}
+#reports{position:absolute;right:14px;left:14px;max-width:480px;margin:auto;top:calc(222px + env(safe-area-inset-top));z-index:1200;background:var(--bg);border-radius:22px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;box-shadow:0 8px 24px #0008}
+#reports button{padding:16px 8px}
+.alert{border-color:#f59e0b}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="ask" hidden><div>
+  <div class="pin">📍</div>
+  <h2 id="ask">تسمح باستخدام موقعك؟</h2>
+  <ul>
+    <li>📍 <b>الموقع:</b> حتى نبين مكانك ونحسب الطريق. يندز لخدمات الخرائط والطرق والبحث.</li>
+    <li>🔊 <b>الصوت:</b> حتى نگلك وين تنعطف.</li>
+    <li>📱 <b>الشاشة:</b> تبقى شغالة أثناء الملاحة إذا موبايلك يدعم.</li>
+  </ul>
+  <button id="allow" type="button">أسمح</button>
+  <button id="deny" type="button">مو هسه</button>
+</div></div>
+<button id="open" class="round" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<button id="compass" class="round" type="button" aria-label="البوصلة" hidden><i></i></button>
+<button id="report" class="round" type="button" aria-label="أضف بلاغ">⚠️</button>
+<div id="reports" hidden>
+  <button type="button" data-r="jam">🚗 ازدحام</button><button type="button" data-r="crash">💥 حادث</button>
+  <button type="button" data-r="check">🛂 سيطرة</button><button type="button" data-r="closed">⛔ شارع مسدود</button>
+  <button type="button" data-r="hole">🕳️ حفرة أو طسة</button><button type="button" data-r="">إلغاء</button>
+</div>
 <div id="banner" hidden><div id="arrow">⬆</div><div><div id="dist"></div><div id="instr"></div></div></div>
 <div id="credit" dir="ltr">OpenFreeMap © OpenMapTiles © OpenStreetMap</div>
 <div id="panel">
-  <button id="locate" type="button" aria-label="موقعي">⌖</button>
-  <div id="handle"></div>
-  <form id="form"><input id="q" type="search" placeholder="إلى أين؟" autocomplete="off"><button id="mic" type="button" aria-label="بحث بالصوت">🎤</button><button id="go">بحث</button><button id="more" type="button" aria-label="خيارات">☰</button></form>
+  <button id="locate" class="round" type="button" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/><path d="M12 8l3 7-3-1.5L9 15z" fill="currentColor"/></svg></button>
+  <div id="speed" hidden><b id="kmh">0</b><span>كم/س</span></div>
+  <button id="handle" type="button" aria-label="وسّع القائمة"></button>
+  <form id="form">
+    <button id="go" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
+    <input id="q" type="search" enterkeyhint="search" placeholder="إلى أين؟" autocomplete="off">
+    <button id="mic" type="button" aria-label="بحث بالصوت"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
+  </form>
+  <div id="quick"></div>
   <div id="chips">
     <button type="button" data-k="amenity=fuel">⛽ بنزينخانة</button>
     <button type="button" data-k="amenity=pharmacy">💊 صيدلية</button>
@@ -94,13 +138,6 @@ body.driving #handle,body.driving #form,body.driving #chips,body.driving #menu,b
     <button type="button" data-k="amenity=place_of_worship">🕌 دور عبادة</button>
     <button type="button" data-k="amenity=atm">🏧 صراف</button>
   </div>
-  <div id="menu" hidden>
-    <button id="night" type="button" aria-pressed="false">☀️ خريطة فاتحة</button>
-    <button id="follow" type="button" aria-pressed="false">🧭 تتبع مكاني</button>
-    <button id="saveHome" type="button">💾 احفظ الوجهة كبيت</button>
-    <button id="goHome" type="button">🏠 روح للبيت</button>
-    <button id="voice" type="button" aria-pressed="true">🔊 الصوت</button>
-  </div>
   <ul id="results"></ul>
   <p id="status" role="status">دا أحدد مكانك...</p>
   <div id="trip" hidden>
@@ -108,14 +145,44 @@ body.driving #handle,body.driving #form,body.driving #chips,body.driving #menu,b
     <div id="traffic"></div>
     <button id="start" type="button">▶ ابدأ الملاحة</button>
     <div id="routes"></div>
+    <div id="save"><button id="saveHome" type="button">🏠 احفظ كبيت</button><button id="saveWork" type="button">💼 احفظ كشغل</button><button id="saveFav" type="button">⭐ للمفضلة</button></div>
+    <div id="save2"><button id="share" type="button">📤 شارك وقت وصولي</button></div>
     <div id="actions"><button id="refresh" type="button">تحديث من مكاني</button><button id="clear" type="button">إلغاء</button></div>
     <div id="external"><a id="gmaps" target="_blank" rel="noopener">الزحام بخرائط كوكل ↗</a><a id="waze" target="_blank" rel="noopener">افتح بويز ↗</a></div>
   </div>
 </div>
+<div id="settings" hidden><div>
+  <header><h2>الإعدادات</h2><button id="close" type="button">تم ✓</button></header>
+  <h3>الخريطة</h3>
+  <div class="group">
+    <div class="row"><span>خريطة فاتحة</span><button id="night" type="button"></button></div>
+    <div class="row"><span>تتبع مكاني</span><button id="follow" type="button"></button></div>
+    <div class="row"><span>دوران الخريطة بالملاحة</span><button id="turning" type="button"></button></div>
+  </div>
+  <h3>الصوت</h3>
+  <div class="group">
+    <div class="row"><span>التعليمات الصوتية</span><button id="voice" type="button"></button></div>
+    <div class="row"><span>نوع الصوت</span><select id="voices"></select></div>
+    <div class="row"><span>سرعة الكلام</span><input id="rate" type="range" min="0.7" max="1.3" step="0.1"></div>
+    <div class="row"><span>تنبيه قبل الانعطاف</span><select id="ahead"><option value="200">200 متر</option><option value="350">350 متر</option><option value="500">500 متر</option></select></div>
+    <div class="row"><span>جرب الصوت</span><button id="test" type="button">🔊 شغّل</button></div>
+  </div>
+  <p id="voiceNote" hidden>ما لگيت صوت عربي. بالآيفون: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية، ونزّل صوت وارجع.</p>
+  <h3>أماكني</h3>
+  <div class="group">
+    <div class="row"><span>البيت</span><button id="delHome" type="button">مسح</button></div>
+    <div class="row"><span>الشغل</span><button id="delWork" type="button">مسح</button></div>
+    <div class="row"><span>المفضلة</span><button id="delFavs" type="button">مسح</button></div>
+    <div class="row"><span>بلاغاتي</span><button id="delReports" type="button">مسح</button></div>
+    <div class="row"><span>آخر الوجهات</span><button id="delRecent" type="button">مسح</button></div>
+  </div>
+</div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
+// مفتاح Mapbox العام (يبدي بـ pk.) للزحام الحي. إذا فارغ يشتغل التقدير حسب الوقت
+const MAPBOX_TOKEN = window.MAPBOX_TOKEN || '';
 const $ = id => document.getElementById(id);
 const say = t => { $('status').textContent = t; $('status').hidden = !t; };
 if (!window.L) { say('ما گدرت أحمل الخريطة، تأكد من النت وحدّث الصفحة'); }
@@ -125,7 +192,24 @@ function start() {
   const map = L.map('map', {zoomControl: false}).setView([33.3152, 44.3661], 12);
   map.setMaxZoom(19);
   let base, gl;
-  const styleURL = light => `https://tiles.openfreemap.org/styles/${light ? 'liberty' : 'dark'}`;
+  const styleURL = light => light ? 'https://tiles.openfreemap.org/styles/liberty' : navy();
+  function navy() {
+    const name = ['coalesce', ['get', 'name:ar'], ['get', 'name']];
+    const width = (a, b) => ['interpolate', ['exponential', 1.5], ['zoom'], 12, a, 18, b];
+    const line = (id, classes, color, a, b) => ({id, type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', classes]], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': color, 'line-width': width(a, b)}});
+    const fill = (id, layer, color) => ({id, type: 'fill', source: 'omt', 'source-layer': layer, paint: {'fill-color': color}});
+    const label = (id, layer, extra, size, color, layout = {}) => ({id, type: 'symbol', source: 'omt', 'source-layer': layer, ...extra, layout: {'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': size, ...layout}, paint: {'text-color': color, 'text-halo-color': '#1d2431', 'text-halo-width': 1.5}});
+    return {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}}, layers: [
+      {id: 'bg', type: 'background', paint: {'background-color': '#283040'}},
+      fill('urban', 'landuse', '#2c3547'), fill('park', 'park', '#27403c'), fill('water', 'water', '#17344f'), fill('building', 'building', '#323c50'),
+      line('minor', ['minor', 'service', 'track'], '#44546c', 2, 20),
+      line('mid', ['secondary', 'tertiary'], '#4d607c', 3, 26),
+      line('major', ['motorway', 'trunk', 'primary'], '#64799a', 4, 32),
+      label('roadname', 'transportation_name', {minzoom: 13}, 13, '#c3d2e8', {'symbol-placement': 'line'}),
+      label('poi', 'poi', {minzoom: 15, filter: ['<=', ['get', 'rank'], 25]}, 12, '#9fc6e8'),
+      label('place', 'place', {}, ['interpolate', ['linear'], ['zoom'], 10, 13, 16, 19], '#b9cdea')
+    ]};
+  }
   function rasterMap() {
     if (base) base.remove(); gl = null;
     base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, detectRetina: true, className: 'raster-fallback'}).addTo(map);
@@ -140,20 +224,46 @@ function start() {
   }
   function vectorMap(light) {
     try {
-      if (gl) { gl.setStyle(styleURL(light)); return; }
+      if (gl) { gl.setStyle(styleURL(light), {diff: false}); return; }
+      if (base) base.remove();
       const layer = L.maplibreGL({style: styleURL(light)}).addTo(map);
       base = layer; gl = layer.getMaplibreMap();
       let loaded = false;
-      gl.on('styledata', () => { if (!loaded && gl) loaded = true; });
-      gl.on('style.load', () => arabicNames(gl));
+      gl.on('data', e => { if (e.dataType === 'source' && e.tile) loaded = true; });
+      gl.on('style.load', () => { if (document.body.classList.contains('light')) arabicNames(gl); });
       setTimeout(() => { if (!loaded) rasterMap(); }, 12000);
     } catch { rasterMap(); }
   }
   if (window.maplibregl && L.maplibreGL) {
     try { maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', false)?.catch?.(() => {}); } catch {}
   }
-  let me, meMark, dest, destMark, routes = [], lines = [], routeId = 0, searchId = 0, following = false, pins = [];
+  let me, meMark, dest, destMark, routes = [], lines = [], routeId = 0, searchId = 0, pins = [];
   const clearPins = () => { pins.forEach(m => m.remove()); pins = []; };
+
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+  };
+  const prefs = {light: false, follow: false, turning: true, voice: true, name: '', rate: 1, ahead: 350, ...store.get('prefs')};
+  const savePrefs = () => store.set('prefs', prefs);
+
+  // السرعة من GPS، وإذا الجهاز ما يوفرها نحسبها من المسافة بين قراءتين
+  let lastFix, speedTimer;
+  function showSpeed(p) {
+    const now = p.timestamp || Date.now();
+    let v = p.coords.speed;
+    if (!Number.isFinite(v) || v < 0) {
+      const seconds = lastFix ? (now - lastFix.time) / 1000 : 0;
+      if (lastFix && seconds < 1) return;
+      v = lastFix && seconds < 10 && p.coords.accuracy <= 30 ? map.distance(lastFix.at, me) / seconds : 0;
+    }
+    lastFix = {at: me, time: now};
+    const kmh = v * 3.6 < 3 || v * 3.6 > 220 ? 0 : Math.round(v * 3.6);
+    $('kmh').textContent = kmh;
+    if (kmh) $('speed').hidden = false;
+    clearTimeout(speedTimer);
+    speedTimer = setTimeout(() => { $('kmh').textContent = 0; if (!nav) $('speed').hidden = true; }, 8000);
+  }
 
   function onPos(p) {
     const first = !me;
@@ -161,7 +271,9 @@ function start() {
     if (!meMark) meMark = L.marker(me, {icon: L.divIcon({className: '', html: '<div class="me"><i></i></div>', iconSize: [44, 44]}), zIndexOffset: 1000}).addTo(map);
     meMark.setLatLng(me);
     if (Number.isFinite(p.coords.heading)) document.querySelector('.me')?.style.setProperty('--h', p.coords.heading + 'deg');
-    if (following && !first && !nav) map.setView(me, map.getZoom());
+    if (prefs.follow && !first && !nav) map.setView(me, map.getZoom());
+    showSpeed(p);
+    if (Number.isFinite(p.coords.heading) && !(p.coords.speed >= 0 && p.coords.speed < 1)) turnTo(p.coords.heading);
     if (nav) guide(p.coords.accuracy);
     if (first) {
       if (dest) route(); else { map.setView(me, 15); say('اكتب وجهتك أو اضغط عالخريطة'); }
@@ -172,12 +284,25 @@ function start() {
     say(e.code === 1 ? 'اسمح للموقع من إعدادات المتصفح وحدّث الصفحة' : 'ما گدرت أحدد مكانك، شغّل GPS واضغط "موقعي"');
   }
   const geoOptions = {enableHighAccuracy: true, timeout: 20000, maximumAge: 10000};
-  if (navigator.geolocation) navigator.geolocation.watchPosition(onPos, onPosError, geoOptions);
-  else say('متصفحك ما يدعم تحديد الموقع');
+  let watching;
+  function startLocation() {
+    if (!navigator.geolocation) return say('متصفحك ما يدعم تحديد الموقع');
+    if (watching !== undefined) navigator.geolocation.clearWatch?.(watching);
+    say('دا أحدد مكانك...');
+    watching = navigator.geolocation.watchPosition(onPos, onPosError, geoOptions);
+  }
+  // أول دخول: نسأل قبل ما نطلب الموقع
+  if (store.get('allowed')) startLocation(); else { $('welcome').hidden = false; say('الموقع بعده ما مفعل، اضغط زر التحديد'); }
+  $('allow').onclick = () => {
+    $('welcome').hidden = true; store.set('allowed', true);
+    if (prefs.voice) speak('أهلاً بيك');
+    startLocation();
+  };
+  $('deny').onclick = () => $('welcome').hidden = true;
 
   $('locate').onclick = () => {
     if (me) map.setView(me, 16);
-    else if (navigator.geolocation) { say('دا أحدد مكانك...'); navigator.geolocation.getCurrentPosition(onPos, onPosError, geoOptions); }
+    else $('welcome').hidden = false;
   };
 
   async function getJSON(url) {
@@ -189,13 +314,26 @@ function start() {
     } finally { clearTimeout(t); }
   }
 
+  async function getRoutes(from, to) {
+    const path = `${from[1]},${from[0]};${to[1]},${to[0]}`;
+    const query = 'overview=full&geometries=geojson&alternatives=true&steps=true';
+    if (MAPBOX_TOKEN) {
+      try {
+        const data = await getJSON(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${path}?${query}&annotations=congestion&access_token=${encodeURIComponent(MAPBOX_TOKEN)}`);
+        if (data.code === 'Ok' && data.routes.length) { data.routes.forEach(r => r.live = true); return data; }
+      } catch {} // إذا فشلت الخدمة الحية نرجع للتقدير
+    }
+    return getJSON(`https://router.project-osrm.org/route/v1/driving/${path}?${query}`);
+  }
+
   function clearRoute() {
     lines.forEach(l => l.remove()); lines = []; routes = [];
     $('trip').hidden = true;
   }
 
-  function setDest(point) {
+  function setDest(point, name) {
     if (nav) return;
+    remember(point, name); $('panel').classList.remove('open');
     searchId++; clearPins();
     dest = point; $('results').replaceChildren();
     if (destMark) destMark.remove();
@@ -209,7 +347,7 @@ function start() {
     if (!me) return say('انتظر لحد ما يتحدد مكانك');
     say('دا أحسب الطريق...');
     try {
-      const data = await getJSON(`https://router.project-osrm.org/route/v1/driving/${me[1]},${me[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson&alternatives=true&steps=true`);
+      const data = await getRoutes(me, dest);
       if (id !== routeId) return;
       if (data.code !== 'Ok' || !data.routes.length) throw new Error('no route');
       routes = data.routes;
@@ -231,19 +369,19 @@ function start() {
 
   function select(n) {
     const r = routes[n];
-    lines.forEach((l, i) => l.setStyle({color: i === n ? '#38bdf8' : '#94a3b8', weight: i === n ? 7 : 5, opacity: .9}));
+    lines.forEach((l, i) => l.setStyle({color: i === n ? trafficOf(r).color : '#94a3b8', weight: i === n ? 7 : 5, opacity: .9}));
     lines[n].bringToFront();
-    const t = traffic(), real = r.duration * t.factor;
+    const t = trafficOf(r), real = r.duration * t.factor;
     $('time').textContent = duration(real);
     $('detail').textContent = `${(r.distance / 1000).toFixed(1)} كم • توصل تقريباً ${clock(real)}`;
-    $('traffic').textContent = `${t.label} (تقدير حسب الوقت، مو زحام حي) • بطريق فارغ: ${duration(r.duration)}`;
+    $('traffic').textContent = t.live ? trafficText(r) : `${trafficText(r)} • بطريق فارغ: ${duration(r.duration)}`;
     $('traffic').style.color = t.color;
     $('gmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${dest[0]},${dest[1]}&travelmode=driving`;
     $('waze').href = `https://waze.com/ul?ll=${dest[0]},${dest[1]}&navigate=yes`;
     selected = n;
     $('routes').replaceChildren(...(routes.length > 1 ? routes : []).map((x, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.textContent = `طريق ${i + 1}: ${duration(x.duration * traffic().factor)}`;
+      b.type = 'button'; b.textContent = `طريق ${i + 1}: ${duration(x.duration * trafficOf(x).factor)}`;
       b.setAttribute('aria-pressed', i === n); b.onclick = () => select(i);
       return b;
     }));
@@ -257,16 +395,37 @@ function start() {
     if (h >= 17 && h < 21) return {factor: 1.7, label: '🔴 زحام المسا', color: '#f87171'};
     return {factor: 1.4, label: '🟠 زحام متوسط', color: '#fbbf24'};
   }
+  function trafficOf(r) {
+    const known = r?.live ? (r.legs[0].annotation?.congestion || []).filter(c => c !== 'unknown') : [];
+    if (!known.length) return {...traffic(), live: false};
+    const busy = known.filter(c => c === 'heavy' || c === 'severe').length / known.length;
+    const some = known.filter(c => c !== 'low').length / known.length;
+    const level = busy > .2 ? {label: '🔴 اكو ازدحام قوي هسه', color: '#f87171'}
+      : busy > .05 || some > .25 ? {label: '🟠 اكو ازدحام ببعض الطريق', color: '#fbbf24'}
+      : {label: '🟢 الطريق سالك هسه', color: '#4ade80'};
+    return {...level, factor: 1, live: true};
+  }
+  const trafficText = r => { const t = trafficOf(r); return t.live ? `${t.label} (بيانات حية)` : `${t.label} (تقدير تلقائي، مو زحام حي)`; };
   const clock = s => new Date(Date.now() + s * 1000).toLocaleTimeString('ar-IQ', {hour: 'numeric', minute: '2-digit'});
 
   // ===== الملاحة الصوتية =====
-  let selected = 0, nav = null, voiceOn = true, wake;
-  function speak(text) {
-    if (!voiceOn || !window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA';
-    const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('ar')); if (v) u.voice = v;
-    speechSynthesis.speak(u);
+  let selected = 0, nav = null, wake, utterance, warnReports;
+  const synth = window.speechSynthesis;
+  const arabicVoices = () => (synth?.getVoices() || []).filter(v => v.lang.toLowerCase().startsWith('ar'));
+  function pickVoice() {
+    const list = arabicVoices();
+    return list.find(v => v.name === prefs.name) || list.find(v => /enhanced|premium|natural/i.test(v.name + v.voiceURI)) || list.find(v => /ma[a]?ged|majed|ماجد/i.test(v.name)) || list[0];
+  }
+  function speak(text, force) {
+    if ((!prefs.voice && !force) || !synth) return;
+    if (synth.speaking || synth.pending) synth.cancel();
+    utterance = new SpeechSynthesisUtterance(text);
+    const v = pickVoice();
+    if (v) utterance.voice = v;
+    utterance.lang = v ? v.lang : 'ar-SA';
+    utterance.rate = prefs.rate;
+    synth.resume?.();
+    synth.speak(utterance);
   }
   function describe(step) {
     const {type, modifier = '', exit} = step.maneuver, onto = step.name ? ` على ${step.name}` : '';
@@ -294,7 +453,7 @@ function start() {
       from = best;
       steps.push({along: cum[best], ...describe(step), far: false, near: false});
     }
-    return {pts, cum, total, steps, along: 0, off: 0, duration: r.duration};
+    return {pts, cum, total, steps, along: 0, off: 0, duration: r.duration, route: r, fetched: Date.now(), warned: new Set()};
   }
   // أقرب نقطة على الطريق: المسافة عنه ومقدار التقدم
   function match(n, p) {
@@ -325,9 +484,12 @@ function start() {
     const step = nav.steps.find(x => x.along > m.along + 8) || nav.steps[nav.steps.length - 1];
     const d = Math.max(0, step.along - m.along);
     $('arrow').textContent = step.arrow; $('dist').textContent = near(d); $('instr').textContent = step.text;
-    if (d <= 60 && !step.near) { step.near = step.far = true; speak(step.text); }
-    else if (d <= 350 && d > 90 && !step.far) { step.far = true; speak(`بعد ${near(d)}، ${step.text}`); }
-    const left = nav.duration * (1 - m.along / nav.total) * traffic().factor;
+    let turn = '';
+    if (d <= 60 && !step.near) { step.near = step.far = true; turn = step.text; }
+    else if (d <= prefs.ahead && d > 90 && !step.far) { step.far = true; turn = `بعد ${near(d)}، ${step.text}`; }
+    const words = [turn, warnReports?.()].filter(Boolean).join('. ');
+    if (words) speak(words);
+    const left = nav.duration * (1 - m.along / nav.total) * trafficOf(nav.route).factor;
     $('time').textContent = duration(left);
     $('detail').textContent = `باقي ${near(nav.total - m.along)} • توصل تقريباً ${clock(left)}`;
     map.setView(me, 17);
@@ -340,52 +502,80 @@ function start() {
     if (routes.length) { nav = buildNav(routes[0]); nav.rerouted = current.rerouted; $('trip').hidden = false; guide(); }
     else { current.busy = false; current.off = 0; say(''); $('trip').hidden = false; $('instr').textContent = 'ارجع للطريق، ما گدرت أحسب غيره'; }
   }
+  // دوران الخريطة: اتجاه حركتك يصير للأعلى
+  let heading = 0;
+  function turnTo(h) {
+    heading += ((h - heading) % 360 + 540) % 360 - 180; // أقصر لفة
+    document.body.style.setProperty('--turn', heading + 'deg');
+  }
+  function setRotation(on) {
+    document.body.classList.toggle('rotate', on);
+    map.invalidateSize?.({animate: false});
+    if (on) { map.dragging?.disable(); map.touchZoom?.disable(); } else { map.dragging?.enable(); map.touchZoom?.enable(); }
+    if (me) map.setView(me, 17, {animate: false});
+  }
+  $('compass').onclick = () => setRotation(!document.body.classList.contains('rotate'));
   async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
   document.addEventListener('visibilitychange', () => { if (nav && document.visibilityState === 'visible') keepAwake(); });
   function startNav() {
     if (!routes[selected] || !me) return;
     nav = buildNav(routes[selected]);
     lines.forEach((l, i) => { if (i !== selected) l.remove(); });
-    document.body.classList.add('driving'); $('banner').hidden = false; $('menu').hidden = true; $('results').replaceChildren();
+    document.body.classList.add('driving'); $('banner').hidden = false; $('speed').hidden = false; $('compass').hidden = false;
+    setRotation(prefs.turning); $('results').replaceChildren();
     $('start').hidden = true; $('clear').textContent = 'إنهاء الملاحة';
+    $('traffic').textContent = trafficText(nav.route);
     speak('بدأت الملاحة'); keepAwake(); guide();
   }
   function stopNav() {
-    nav = null; document.body.classList.remove('driving'); $('banner').hidden = true;
+    nav = null; document.body.classList.remove('driving'); $('banner').hidden = true; $('speed').hidden = true; $('compass').hidden = true;
+    setRotation(false);
     $('start').hidden = false; $('clear').textContent = 'إلغاء';
     wake?.release().catch(() => {}); wake = null;
   }
   $('start').onclick = startNav;
-  $('voice').onclick = () => { voiceOn = !voiceOn; $('voice').setAttribute('aria-pressed', voiceOn); if (!voiceOn) window.speechSynthesis?.cancel(); };
+  // مشاركة وقت الوصول: قائمة المشاركة بالموبايل، وإذا ما متوفرة نفتح واتساب
+  $('share').onclick = async () => {
+    const r = nav ? nav.route : routes[selected];
+    if (!r || !dest) return;
+    const left = (nav ? r.duration * (1 - nav.along / nav.total) : r.duration) * trafficOf(r).factor;
+    const text = `أني بالطريق 🚗 أوصل تقريباً الساعة ${clock(left)} (بعد ${duration(left)})\nالوجهة: https://www.google.com/maps/search/?api=1&query=${dest[0]},${dest[1]}`;
+    try {
+      if (navigator.share) await navigator.share({text});
+      else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    } catch (e) {
+      if (e.name !== 'AbortError') window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    }
+  };
 
   const km = p => map.distance(me, p) / 1000;
-  function showPlaces(places) {
+  function showPlaces(places, icon = '📍') {
     if (me) places.sort((a, b) => km(a.at) - km(b.at));
     const top = places.slice(0, 8);
     say(top.length ? 'اختار المكان من القائمة' : 'ما لگيت شي، جرب اسم ثاني أو اضغط عالخريطة');
     clearPins();
     pins = top.map(p => {
       const label = document.createElement('span'); label.textContent = p.name.split('،')[0];
-      return L.circleMarker(p.at, {radius: 10, color: '#fff', weight: 3, fillColor: '#dc2626', fillOpacity: 1})
+      return L.marker(p.at, {icon: L.divIcon({className: '', html: `<div class="place">${icon}</div>`, iconSize: [38, 38]})})
         .bindTooltip(label, {permanent: true, direction: 'top'})
-        .on('click', e => { L.DomEvent.stopPropagation(e); setDest(p.at); }).addTo(map);
+        .on('click', e => { L.DomEvent.stopPropagation(e); setDest(p.at, p.name); }).addTo(map);
     });
     if (top.length) map.fitBounds(L.latLngBounds([...top.map(p => p.at), ...(me ? [me] : [])]), {paddingTopLeft: [30, 60], paddingBottomRight: [30, 420], maxZoom: 16});
     $('results').replaceChildren(...top.map(p => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button'; b.textContent = p.name + (me ? ` — ${km(p.at).toFixed(1)} كم` : '');
-      b.onclick = () => setDest(p.at);
+      b.onclick = () => setDest(p.at, p.name);
       li.append(b); return li;
     }));
   }
 
-  async function find(url, convert) {
+  async function find(url, convert, icon) {
     const id = ++searchId;
     routeId++; clearRoute(); clearPins(); if (destMark) destMark.remove(); dest = destMark = null;
     $('results').replaceChildren(); say('دا أدور...');
     try {
       const data = await getJSON(url);
-      if (id === searchId) showPlaces(convert(data));
+      if (id === searchId) showPlaces(convert(data), icon);
     } catch {
       if (id === searchId) say('البحث ما اشتغل، تأكد من النت وجرب بعد شوية');
     }
@@ -407,34 +597,135 @@ function start() {
     const query = `[out:json][timeout:12];nwr["${k}"="${v}"](around:5000,${me[0]},${me[1]});out center 100;`;
     const label = b.textContent;
     find(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`,
-      d => d.elements.map(x => ({name: x.tags?.['name:ar'] || x.tags?.name || `${label} (بدون اسم)`, at: [x.lat ?? x.center.lat, x.lon ?? x.center.lon]})));
+      d => d.elements.map(x => ({name: x.tags?.['name:ar'] || x.tags?.name || `${label} (بدون اسم)`, at: [x.lat ?? x.center.lat, x.lon ?? x.center.lon]})), label.split(' ')[0]);
   });
 
-  const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
-  };
   let homeMark;
-  const showHome = at => {
-    if (homeMark) homeMark.remove();
-    homeMark = L.marker(at, {icon: L.divIcon({className: '', html: '<div class="home">🏠</div>', iconSize: [40, 40]})}).on('click', () => setDest(at)).addTo(map);
+  function showHome() {
+    if (homeMark) homeMark.remove(); homeMark = null;
+    const at = store.get('home');
+    if (at) homeMark = L.marker(at, {icon: L.divIcon({className: '', html: '<div class="home"><b>🏠</b></div>', iconSize: [46, 46], iconAnchor: [23, 55]})}).on('click', () => setDest(at)).addTo(map);
+  }
+  function renderQuick() {
+    const item = (text, action) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = action; return b; };
+    const saved = (key, text, missing) => item(text, () => { const at = store.get(key); if (at) setDest(at); else say(missing); });
+    $('quick').replaceChildren(
+      saved('home', '🏠 البيت', 'اختار مكان بيتك، وبعدين اضغط "احفظ كبيت"'),
+      saved('work', '💼 الشغل', 'اختار مكان شغلك، وبعدين اضغط "احفظ كشغل"'),
+      ...(store.get('favs') || []).map(r => item('⭐ ' + r.name, () => setDest(r.at))),
+      ...(store.get('recent') || []).map(r => item('🕘 ' + r.name, () => setDest(r.at, r.name))));
+  }
+  function remember(at, name) {
+    if (!name) return;
+    const short = name.split('،')[0].split(' — ')[0];
+    store.set('recent', [{at, name: short}, ...(store.get('recent') || []).filter(r => r.name !== short)].slice(0, 4));
+    renderQuick();
+  }
+  const savePlace = (key, text) => () => {
+    if (!dest) return;
+    const ok = store.set(key, dest); showHome(); say(ok ? `انحفظ ${text} ✓` : 'ما گدرت أحفظ');
   };
-  const setNight = on => {
-    document.body.classList.toggle('light', on); $('night').setAttribute('aria-pressed', on);
-    if (window.maplibregl && L.maplibreGL) vectorMap(on); else if (!base) rasterMap();
+  $('saveHome').onclick = savePlace('home', 'البيت');
+  $('saveFav').onclick = () => {
+    if (!dest) return;
+    const at = dest, name = window.prompt('شنو تسمي المكان؟')?.trim();
+    if (!name) return;
+    const ok = store.set('favs', [{at, name: name.slice(0, 30)}, ...(store.get('favs') || []).filter(f => f.name !== name)].slice(0, 20));
+    renderQuick(); say(ok ? 'انضاف للمفضلة ✓' : 'ما گدرت أحفظ');
   };
-  setNight(!!store.get('light'));
-  $('more').onclick = () => $('menu').hidden = !$('menu').hidden;
-  $('night').onclick = () => { const on = !document.body.classList.contains('light'); setNight(on); store.set('light', on); };
-  $('follow').onclick = () => { following = !following; $('follow').setAttribute('aria-pressed', following); if (following && me) map.setView(me, 16); };
-  $('saveHome').onclick = () => {
-    if (!dest) return say('اختار مكان أول، وبعدين احفظه');
-    $('menu').hidden = true;
-    const ok = store.set('home', dest);
-    if (ok) showHome(dest);
-    $('trip').hidden = true; say(ok ? 'انحفظ البيت ✓' : 'ما گدرت أحفظ');
+  $('saveWork').onclick = savePlace('work', 'الشغل');
+  for (const [id, key] of [['delHome', 'home'], ['delWork', 'work'], ['delFavs', 'favs'], ['delReports', 'reports'], ['delRecent', 'recent']])
+    $(id).onclick = () => { store.set(key, null); showHome(); renderQuick(); showReports(); $(id).textContent = 'انمسح ✓'; };
+
+  function paint() {
+    for (const [id, key] of [['night', 'light'], ['follow', 'follow'], ['turning', 'turning'], ['voice', 'voice']]) {
+      $(id).setAttribute('aria-pressed', prefs[key]); $(id).textContent = prefs[key] ? 'شغال' : 'طافي';
+    }
+    $('rate').value = prefs.rate; $('ahead').value = prefs.ahead;
+  }
+  function listVoices() {
+    const list = arabicVoices(), chosen = pickVoice();
+    $('voices').replaceChildren(...(list.length ? list : [null]).map(v => new Option(v ? `${v.name} (${v.lang})` : 'الافتراضي', v ? v.name : '')));
+    $('voices').value = chosen ? chosen.name : '';
+    $('voiceNote').hidden = list.length > 0;
+  }
+  function setLight() {
+    document.body.classList.toggle('light', prefs.light);
+    if (window.maplibregl && L.maplibreGL) vectorMap(prefs.light); else if (!base) rasterMap();
+  }
+  const flip = (id, key, after) => $(id).onclick = () => { prefs[key] = !prefs[key]; savePrefs(); paint(); after?.(); };
+  flip('night', 'light', setLight);
+  flip('follow', 'follow', () => { if (prefs.follow && me) map.setView(me, 16); });
+  flip('turning', 'turning', () => { if (nav) setRotation(prefs.turning); });
+  flip('voice', 'voice', () => { if (!prefs.voice) synth?.cancel(); });
+  $('voices').onchange = () => { prefs.name = $('voices').value; savePrefs(); speak('هذا هو الصوت الجديد', true); };
+  $('rate').onchange = () => { prefs.rate = +$('rate').value; savePrefs(); speak('هاي سرعة الكلام', true); };
+  $('ahead').onchange = () => { prefs.ahead = +$('ahead').value; savePrefs(); };
+  $('test').onclick = () => speak('بعد مئتين متر، انعطف يميناً', true);
+  $('open').onclick = () => { listVoices(); paint(); for (const [i] of [['delHome'], ['delWork'], ['delFavs'], ['delReports'], ['delRecent']]) $(i).textContent = 'مسح'; $('settings').hidden = false; };
+  $('close').onclick = () => $('settings').hidden = true;
+  $('handle').onclick = () => $('panel').classList.toggle('open');
+  synth?.addEventListener?.('voiceschanged', listVoices);
+  // يحدّث الزحام ووقت الوصول تلقائياً
+  let refreshed = Date.now();
+  setInterval(async () => {
+    if (nav) {
+      if (nav.route.live && !nav.busy && Date.now() - nav.fetched > 180000) {
+        const current = nav; current.fetched = Date.now();
+        try {
+          const data = await getRoutes(me, dest);
+          if (nav === current && data.routes[0].live) {
+            nav = buildNav(data.routes[0]);
+            // لا نعيد التنبيه لنفس الانعطاف
+            const said = current.steps.find(x => x.along > current.along + 8), next = nav.steps.find(x => x.along > 8);
+            if (said && next && said.text === next.text) { next.far = said.far; next.near = said.near; }
+            lines[selected]?.remove(); lines[selected] = L.geoJSON(data.routes[0].geometry).addTo(map);
+            routes[selected] = data.routes[0];
+          }
+        } catch {}
+      }
+      $('traffic').textContent = trafficText(nav.route); $('traffic').style.color = trafficOf(nav.route).color;
+      lines[selected]?.setStyle({color: trafficOf(nav.route).color, weight: 7});
+      return guide();
+    }
+    if (!routes.length || $('trip').hidden) { refreshed = Date.now(); return; }
+    if (routes[0].live && Date.now() - refreshed > 180000) { refreshed = Date.now(); route(); } else select(selected);
+  }, 60000);
+  // ===== البلاغات (محفوظة بهذا الموبايل) =====
+  const KINDS = {jam: ['🚗', 'ازدحام', 1], crash: ['💥', 'حادث', 3], check: ['🛂', 'سيطرة', 12], closed: ['⛔', 'شارع مسدود', 24], hole: ['🕳️', 'حفرة أو طسة', 720]};
+  let reportPins = [];
+  const activeReports = () => (store.get('reports') || []).filter(r => KINDS[r.kind] && Date.now() - r.time < KINDS[r.kind][2] * 3600000);
+  function showReports() {
+    reportPins.forEach(m => m.remove());
+    reportPins = activeReports().map(r => L.marker(r.at, {icon: L.divIcon({className: '', html: `<div class="place alert">${KINDS[r.kind][0]}</div>`, iconSize: [38, 38]})})
+      .on('click', e => {
+        L.DomEvent.stopPropagation(e);
+        if (window.confirm(`تمسح بلاغ "${KINDS[r.kind][1]}"؟`)) { store.set('reports', activeReports().filter(x => x.time !== r.time)); showReports(); }
+      }).addTo(map));
+  }
+  let reportAt;
+  $('report').onclick = () => {
+    if (!me) return say('انتظر لحد ما يتحدد مكانك');
+    reportAt = me; $('reports').hidden = !$('reports').hidden; // المكان لحظة الضغط
   };
-  if (store.get('home')) showHome(store.get('home'));
+  document.querySelectorAll('#reports button').forEach(b => b.onclick = () => {
+    $('reports').hidden = true;
+    const kind = b.dataset.r;
+    if (!kind) return;
+    const ok = store.set('reports', [...activeReports(), {kind, at: reportAt, time: Date.now()}].slice(-100));
+    showReports(); speak(ok ? `انحفظ بلاغ ${KINDS[kind][1]}` : 'ما گدرت أحفظ البلاغ');
+    if (!nav) say(ok ? 'انحفظ البلاغ ✓' : 'ما گدرت أحفظ البلاغ');
+  });
+  showReports(); setInterval(showReports, 300000);
+  // تنبيه صوتي قبل ما توصل لبلاغ على طريقك
+  warnReports = () => {
+    for (const r of activeReports()) {
+      if (nav.warned.has(r.time)) continue;
+      const m = match(nav, r.at), ahead = m.along - nav.along;
+      if (m.d < 40 && ahead > 30 && ahead < 400) { nav.warned.add(r.time); return `انتبه، ${KINDS[r.kind][1]} بعد ${near(ahead)}`; }
+    }
+  };
+  paint(); setLight(); showHome(); renderQuick(); listVoices();
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   $('mic').hidden = !Speech;
   $('mic').onclick = () => {
@@ -445,12 +736,6 @@ function start() {
       say('دا أسمعك...'); rec.start();
     } catch { say('البحث بالصوت ما اشتغل، اكتب المكان'); }
   };
-  $('goHome').onclick = () => {
-    const h = store.get('home');
-    $('menu').hidden = true;
-    if (h) setDest(h); else say('بعدك ما حافظ مكان البيت');
-  };
-
   map.on('click', e => { if (!nav) setDest([e.latlng.lat, e.latlng.lng]); });
   $('refresh').onclick = () => route();
   $('clear').onclick = () => {
