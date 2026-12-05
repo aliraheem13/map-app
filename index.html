@@ -183,6 +183,9 @@ body:not(.rotate) #compass i{transform:none}
 <script>
 // مفتاح Mapbox العام (يبدي بـ pk.) للزحام الحي. إذا فارغ يشتغل التقدير حسب الوقت
 const MAPBOX_TOKEN = window.MAPBOX_TOKEN || '';
+// قاعدة بيانات البلاغات المشتركة (Supabase): الرابط والمفتاح العام فقط (لا تحط المفتاح السري أبداً)
+const SUPABASE_URL = window.SUPABASE_URL ?? 'https://zrsdldtykppttsrffaps.supabase.co';
+const SUPABASE_KEY = window.SUPABASE_KEY ?? 'sb_publishable_-kcRsxdovIXt-g_NN8m6-A_PaX7nPy3';
 const $ = id => document.getElementById(id);
 const say = t => { $('status').textContent = t; $('status').hidden = !t; };
 if (!window.L) { say('ما گدرت أحمل الخريطة، تأكد من النت وحدّث الصفحة'); }
@@ -694,13 +697,32 @@ function start() {
   // ===== البلاغات (محفوظة بهذا الموبايل) =====
   const KINDS = {jam: ['🚗', 'ازدحام', 1], crash: ['💥', 'حادث', 3], check: ['🛂', 'سيطرة', 12], closed: ['⛔', 'شارع مسدود', 24], hole: ['🕳️', 'حفرة أو طسة', 720]};
   let reportPins = [];
-  const activeReports = () => (store.get('reports') || []).filter(r => KINDS[r.kind] && Date.now() - r.time < KINDS[r.kind][2] * 3600000);
+  const alive = r => KINDS[r.kind] && Date.now() - r.time < KINDS[r.kind][2] * 3600000;
+  const shared = Boolean(SUPABASE_URL && SUPABASE_KEY);
+  let remote = [];
+  const localReports = () => (store.get('reports') || []).filter(alive);
+  const activeReports = () => {
+    const hidden = store.get('hidden') || [];
+    return [...localReports(), ...remote.filter(r => alive(r) && !hidden.includes(r.time))];
+  };
+  const api = (query, options = {}) => fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/reports${query}`, {...options, signal: AbortSignal.timeout?.(10000),
+    headers: {apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(SUPABASE_KEY.startsWith('eyJ') ? {Authorization: `Bearer ${SUPABASE_KEY}`} : {})}})
+    .then(r => { if (!r.ok) throw new Error(r.status); return r; });
+  async function loadReports() {
+    if (!shared) return;
+    try {
+      const since = new Date(Date.now() - 30 * 86400000).toISOString();
+      const rows = await (await api(`?select=id,kind,lat,lng,created_at&created_at=gt.${since}&order=created_at.desc&limit=500`)).json();
+      remote = rows.map(r => ({kind: r.kind, at: [r.lat, r.lng], time: Date.parse(r.created_at), remote: true}));
+      showReports();
+    } catch {} // بدون نت تبقى آخر بلاغات وصلت
+  }
   function showReports() {
     reportPins.forEach(m => m.remove());
     reportPins = activeReports().map(r => L.marker(r.at, {icon: L.divIcon({className: '', html: `<div class="place alert">${KINDS[r.kind][0]}</div>`, iconSize: [38, 38]})})
       .on('click', e => {
         L.DomEvent.stopPropagation(e);
-        if (window.confirm(`تمسح بلاغ "${KINDS[r.kind][1]}"؟`)) { store.set('reports', activeReports().filter(x => x.time !== r.time)); showReports(); }
+        if (window.confirm(`تمسح بلاغ "${KINDS[r.kind][1]}"؟`)) { if (r.remote) store.set('hidden', [...(store.get('hidden') || []), r.time].slice(-300)); else store.set('reports', localReports().filter(x => x.time !== r.time)); showReports(); }
       }).addTo(map));
   }
   let reportAt;
@@ -708,15 +730,28 @@ function start() {
     if (!me) return say('انتظر لحد ما يتحدد مكانك');
     reportAt = me; $('reports').hidden = !$('reports').hidden; // المكان لحظة الضغط
   };
-  document.querySelectorAll('#reports button').forEach(b => b.onclick = () => {
+  let lastSent = 0;
+  document.querySelectorAll('#reports button').forEach(b => b.onclick = async () => {
     $('reports').hidden = true;
-    const kind = b.dataset.r;
+    const kind = b.dataset.r, at = reportAt;
     if (!kind) return;
-    const ok = store.set('reports', [...activeReports(), {kind, at: reportAt, time: Date.now()}].slice(-100));
-    showReports(); speak(ok ? `انحفظ بلاغ ${KINDS[kind][1]}` : 'ما گدرت أحفظ البلاغ');
-    if (!nav) say(ok ? 'انحفظ البلاغ ✓' : 'ما گدرت أحفظ البلاغ');
+    let message = '';
+    if (shared && Date.now() - lastSent < 30000) message = 'انتظر شوية قبل بلاغ جديد';
+    else if (shared) {
+      lastSent = Date.now();
+      try {
+        await api('', {method: 'POST', body: JSON.stringify({kind, lat: at[0], lng: at[1]})});
+        message = `انرسل بلاغ ${KINDS[kind][1]} للكل`; await loadReports();
+      } catch { lastSent = 0; }
+    }
+    if (!message) {
+      const ok = store.set('reports', [...localReports(), {kind, at, time: Date.now()}].slice(-100));
+      message = !ok ? 'ما گدرت أحفظ البلاغ' : shared ? 'ما انرسل، انحفظ بموبايلك بس' : `انحفظ بلاغ ${KINDS[kind][1]}`;
+      showReports();
+    }
+    speak(message); if (!nav) say(message);
   });
-  showReports(); setInterval(showReports, 300000);
+  showReports(); loadReports(); setInterval(() => { showReports(); loadReports(); }, 60000);
   // تنبيه صوتي قبل ما توصل لبلاغ على طريقك
   warnReports = () => {
     for (const r of activeReports()) {
